@@ -20,6 +20,7 @@ public class SleepTimerPreferences {
     private static final String PREF_VIBRATE = "Vibrate";
     private static final String PREF_SHAKE_TO_RESET = "ShakeToReset";
     private static final String PREF_RESTART_ON_INTERACTION = "RestartOnInteraction";
+    private static final String PREF_PENDING_TIMER = "PendingTimerValue";
     private static final String PREF_AUTO_ENABLE = "AutoEnable";
     private static final String PREF_AUTO_ENABLE_FROM = "AutoEnableFrom";
     private static final String PREF_AUTO_ENABLE_TO = "AutoEnableTo";
@@ -90,6 +91,14 @@ public class SleepTimerPreferences {
 
     public static boolean restartOnInteraction() {
         return prefs.getBoolean(PREF_RESTART_ON_INTERACTION, false);
+    }
+
+    public static void setPendingTimer(long timeOrEpisodes) {
+        prefs.edit().putLong(PREF_PENDING_TIMER, timeOrEpisodes).apply();
+    }
+
+    public static long pendingTimer() {
+        return prefs.getLong(PREF_PENDING_TIMER, 0);
     }
 
     public static void setAutoEnable(boolean autoEnable) {
