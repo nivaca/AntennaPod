@@ -38,7 +38,6 @@ import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.databinding.TimeDialogBinding;
 import de.danoeh.antennapod.event.playback.SleepTimerUpdatedEvent;
 import de.danoeh.antennapod.playback.service.PlaybackController;
-import de.danoeh.antennapod.playback.service.PlaybackServiceInterface;
 import de.danoeh.antennapod.playback.service.internal.MediaLibrarySessionCallback;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
@@ -230,10 +229,6 @@ public class SleepTimerDialog extends BottomSheetDialogFragment {
             });
         });
         viewBinding.setSleeptimerButton.setOnClickListener(v -> {
-            if (!PlaybackServiceInterface.isPlaying) {
-                Snackbar.make(viewBinding.getRoot(), R.string.no_media_playing_label, Snackbar.LENGTH_LONG).show();
-                return;
-            }
             try {
                 SleepTimerPreferences.setLastTimer("" + getSelectedSleepTime());
                 PlaybackController.bindToMedia3Service(getActivity(), mediaController -> {

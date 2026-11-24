@@ -46,6 +46,7 @@ import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.model.feed.VolumeAdaptionSetting;
+import de.danoeh.antennapod.model.playback.TimerValue;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.playback.base.MediaItemAdapter;
@@ -340,7 +341,11 @@ public class Media3PlaybackService extends MediaLibraryService {
                 exoPlayer.setSkipSilenceEnabled(enabled);
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             } else if (customCommand.customAction.equals(SESSION_COMMAND_SET_SLEEP_TIMER.customAction)) {
-                startSleepTimer(SleepTimerPreferences.timerMillisOrEpisodes());
+                if (PlaybackServiceInterface.isPlaying) {
+                    startSleepTimer(SleepTimerPreferences.timerMillisOrEpisodes());
+                } else {
+                    setPendingSleepTimer(SleepTimerPreferences.timerMillisOrEpisodes());
+                }
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             } else if (customCommand.customAction.equals(SESSION_COMMAND_DISABLE_SLEEP_TIMER.customAction)) {
                 disableSleepTimer();
@@ -456,6 +461,10 @@ public class Media3PlaybackService extends MediaLibraryService {
             Schedulers.io().scheduleDirect(() ->
                     WidgetUpdater.updateWidget(Media3PlaybackService.this, widgetState));
             updatePlaybackPreferences();
+
+            if (PlaybackServiceInterface.isPlaying && sleepTimer == null && SleepTimerPreferences.pendingTimer() > 0) {
+                startSleepTimer(SleepTimerPreferences.pendingTimer());
+            }
 
             // Auto-enable sleep timer when playback starts
             if (PlaybackServiceInterface.isPlaying && sleepTimer == null && SleepTimerPreferences.autoEnable()) {
@@ -1005,6 +1014,7 @@ public class Media3PlaybackService extends MediaLibraryService {
 
     @UnstableApi
     private void startSleepTimer(long timeOrEpisodes) {
+        SleepTimerPreferences.setPendingTimer(0);
         if (sleepTimer != null) {
             sleepTimer.stop();
         }
@@ -1018,10 +1028,12 @@ public class Media3PlaybackService extends MediaLibraryService {
     }
 
     private void disableSleepTimer() {
+        boolean wasPending = SleepTimerPreferences.pendingTimer() > 0;
+        SleepTimerPreferences.setPendingTimer(0);
         if (sleepTimer != null) {
             sleepTimer.stop();
             sleepTimer = null;
-        } else if (!BuildConfig.DEBUG) {
+        } else if (!BuildConfig.DEBUG || wasPending) {
             // Unblock user in case we somehow got into an inconsistent state
             EventBus.getDefault().postSticky(SleepTimerUpdatedEvent.cancelled());
         }
@@ -1041,7 +1053,19 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (sleepTimer != null && sleepTimer.isActive()) {
             long currentLeft = sleepTimer.getTimeLeft().getDisplayValue();
             sleepTimer.updateRemainingTime(currentLeft + additionalTime);
+        } else if (SleepTimerPreferences.pendingTimer() > 0) {
+            setPendingSleepTimer(SleepTimerPreferences.pendingTimer() + additionalTime);
         }
+    }
+
+    private void setPendingSleepTimer(long timeOrEpisodes) {
+        SleepTimerPreferences.setPendingTimer(timeOrEpisodes);
+        TimerValue value = SleepTimerPreferences.getSleepTimerType() == SleepTimerType.EPISODES
+                ? new TimerValue(timeOrEpisodes, TimeUnit.DAYS.toMillis(timeOrEpisodes))
+                : new TimerValue(timeOrEpisodes, timeOrEpisodes);
+        EventBus.getDefault().post(SleepTimerUpdatedEvent.justEnabled(value));
+        EventBus.getDefault().postSticky(SleepTimerUpdatedEvent.updated(value));
+        sessionCallback.refreshNotification(mediaSession);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
