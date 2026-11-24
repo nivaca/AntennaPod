@@ -310,6 +310,11 @@ public class Media3PlaybackService extends MediaLibraryService {
                 @NonNull MediaSession.ControllerInfo controller,
                 @NonNull SessionCommand customCommand,
                 @NonNull Bundle args) {
+            if (!customCommand.customAction.equals(SESSION_COMMAND_SET_SLEEP_TIMER.customAction)
+                    && !customCommand.customAction.equals(SESSION_COMMAND_DISABLE_SLEEP_TIMER.customAction)
+                    && !customCommand.customAction.equals(SESSION_COMMAND_EXTEND_SLEEP_TIMER.customAction)) {
+                restartSleepTimerOnInteraction();
+            }
             if (customCommand.customAction.equals(SESSION_COMMAND_PLAYBACK_SPEED.customAction)) {
                 setNextPlaybackSpeed();
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
@@ -332,6 +337,21 @@ public class Media3PlaybackService extends MediaLibraryService {
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             }
             return super.onCustomCommand(session, controller, customCommand, args);
+        }
+
+        @Override
+        @UnstableApi
+        public void onPlayerInteractionFinished(@NonNull MediaSession session,
+                @NonNull MediaSession.ControllerInfo controllerInfo, @NonNull Player.Commands playerCommands) {
+            restartSleepTimerOnInteraction();
+        }
+
+        @Override
+        @UnstableApi
+        public boolean onMediaButtonEvent(@NonNull MediaSession session,
+                @NonNull MediaSession.ControllerInfo controllerInfo, @NonNull Intent intent) {
+            restartSleepTimerOnInteraction();
+            return super.onMediaButtonEvent(session, controllerInfo, intent);
         }
     };
 
@@ -986,6 +1006,13 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
         if (player != null) {
             applyVolumeAdaption(1.0f);
+        }
+    }
+
+    private void restartSleepTimerOnInteraction() {
+        if (sleepTimer != null && sleepTimer.isActive() && SleepTimerPreferences.restartOnInteraction()
+                && SleepTimerPreferences.getSleepTimerType() == SleepTimerType.CLOCK) {
+            sleepTimer.reset();
         }
     }
 

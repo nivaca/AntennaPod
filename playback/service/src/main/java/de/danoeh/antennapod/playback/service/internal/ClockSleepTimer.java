@@ -43,6 +43,15 @@ public class ClockSleepTimer implements SleepTimer {
         }
         timeLeft -= timeSinceLastTick;
 
+        if (shakeListener == null && SleepTimerPreferences.restartOnInteraction()
+                && SleepTimerPreferences.shakeToReset()) {
+            try {
+                shakeListener = new ShakeListener(getContext(), this);
+            } catch (UnsupportedOperationException e) {
+                Log.w(TAG, "Unable to listen for shakes: " + e.getMessage());
+            }
+        }
+
         final TimerValue left = getTimeLeft();
         EventBus.getDefault().postSticky(SleepTimerUpdatedEvent.updated(left));
         if (timeLeft < NOTIFICATION_THRESHOLD) {

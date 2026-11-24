@@ -146,6 +146,12 @@
                 android:text="@string/shake_to_reset_label" />
 
             <CheckBox
+                android:id="@+id/restartOnInteractionCheckbox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_timer_restart_on_interaction_label" />
+
+            <CheckBox
                 android:id="@+id/vibrateCheckbox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
